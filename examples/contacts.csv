@@ -1,0 +1,13 @@
+email,status,company
+hello@alder.example,new,Alder
+info@luma.example,new,"Luma, Ltd"
+sales@pine.example,new,Pine
+HELLO@alder.example,,Alder
+help@luma.example,bounced,Luma
+news@cove.example,new,Cove
+shop@elm.example,sent,Elm
+info@luma.example,opt-out,Luma
+jo@no-domain,new,Jo
+team@fern.example,,Fern
+dev@reed.example,pending,Reed
+office@maple.example,replied,Maple

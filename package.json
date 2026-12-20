@@ -1,0 +1,11 @@
+{
+  "name": "rosterlint",
+  "version": "0.1.0",
+  "description": "Offline CSV contact review with suppression evidence and PII-free aggregate counts",
+  "private": true,
+  "type": "module",
+  "exports": "./lib/audit.mjs",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test", "build": "node scripts/build.mjs" },
+  "license": "MIT"
+}

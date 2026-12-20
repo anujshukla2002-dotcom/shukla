@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<!--
+MIT License
+
+Copyright (c) 2026 RosterLint contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>RosterLint · Local CSV review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142f36;background:#f6f8f7;font:15px/1.5 system-ui,sans-serif}
+main,header{max-width:1060px;margin:auto;padding:0 24px}header,nav,.row,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{height:78px}header b{font-size:21px;letter-spacing:-1px}svg{vertical-align:middle;margin-right:8px}
+.tag{font-size:12px;color:#206950;background:#e1f3e9;border-radius:20px;padding:5px 11px;font-weight:600}
+h1{margin:26px 0 6px;font-size:clamp(30px,5vw,50px);line-height:1.12;letter-spacing:-.05em}
+h2{font-size:22px;margin:0;letter-spacing:-.6px}p{margin:0;color:#47636a}small,footer{font-size:13px;color:#52696e}
+.panel{background:white;border:1px solid #d3e1df;border-radius:17px;padding:22px;margin:24px 0}
+.files{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:20px}
+.files label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border:1px dashed #9cb6b4;border-radius:11px;padding:16px;font-weight:650;background:#fafcfb}
+.files small{font-weight:400}button,input,select{font:inherit;color:inherit;max-width:100%}
+input[type=file]{font-size:13px}button,select,input[type=search],::file-selector-button{border:1px solid #bfd2cf;background:white;border-radius:8px;padding:10px 15px}
+button,::file-selector-button{font-weight:600;cursor:pointer}::file-selector-button{padding:7px 10px;margin-right:9px;color:#214743}
+button:hover,::file-selector-button:hover{background:#eff8f5}.primary{background:#105a4e;color:white;border-color:#105a4e}.primary:hover{background:#083f35}
+button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1281be}
+#msg{color:#a82a24;margin-top:10px}#msg:empty{display:none}#counts{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin:16px 0}
+#counts button{font-weight:500;text-align:left;font-size:13px}#counts strong{display:block;font-size:25px;font-weight:650}
+#counts [aria-pressed=true]{background:#12383b;color:white;border-color:#12383b}
+.bar{margin:20px 0 12px}.scroll{overflow:auto;border-radius:12px;border:1px solid #d3e1df}
+table{width:100%;border-collapse:collapse;background:white;text-align:left;font-size:14px}
+th,td{padding:12px 15px;white-space:nowrap;border-bottom:1px solid #edf0ee}th{background:#eaf0ef;color:#405c61;font-size:12px}
+td:nth-child(2){white-space:normal;overflow-wrap:anywhere;min-width:195px;max-width:350px}
+.Blocked{background:#ffebe8;color:#9e3021}.Held,.Invalid{background:#fff0d2;color:#884800}.Duplicate{background:#eeedff;color:#5348a4}
+footer{padding:20px 0 35px;margin-top:32px;border-top:1px solid #d3e1df}code{color:#17544e}
+@media(max-width:680px){main,header{padding:0 15px}.panel{padding:13px}.files{grid-template-columns:1fr}#counts{grid-template-columns:repeat(3,1fr)}#counts button{padding:9px}.row,nav{gap:8px}button{padding:10px 12px;font-size:14px}.bar input{width:100%}h1{margin-top:16px}}
+</style>
+<header><b><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#124740"/><path d="M9 10H26M9 17H18M9 24H13" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="m19 23 3 3 7-9" stroke="#a4edd0" stroke-width="3" fill="none" stroke-linecap="round"/></svg>RosterLint</b><span class="tag">● &nbsp;Works offline</span></header>
+<main>
+<h1>Review your contact list</h1>
+<p>Catch opt-outs, bounces and duplicates before importing a CSV. Files stay in this tab.</p>
+<section class="panel">
+<div class="files">
+<label>Contacts CSV<small>Required columns &nbsp; <code>email,status</code></small><input type="file" id="contacts" accept=".csv,text/csv"></label>
+<label>Exclusions CSV · optional<small>Block every address in the <code>email</code> column</small><input type="file" id="exclude" accept=".csv,text/csv"></label>
+</div>
+<nav><div class="row"><button class="primary" id="run">Check files</button><button id="demo">Try sample data</button></div><div class="row"><button id="template">Get template</button><button id="clear">Clear</button></div></nav>
+<p id="msg" role="alert"></p>
+</section>
+<details><summary>How should I prepare my CSV?</summary>
+<p>Use UTF-8, commas and a header row. Up to 5 MiB and 50,000 records per file. Leave status blank or use new, opt-out, bounced, sent or replied. Unknown statuses are held. Extra columns are ignored. Use one email per row. Add a separate exclusions file for any other addresses to block.</p>
+<p>Matching ignores case and outer spaces. Aliases, spelling variants and different addresses at the same company stay separate. Source numbers count CSV records including the header. Review invalid rows manually, especially if they contain opt-outs.</p></details>
+<section id="results" hidden>
+<div class="bar"><h2 id="heading"></h2><button id="save">Export all rows ↓</button></div>
+<p id="note" aria-live="polite"></p>
+<div id="counts"></div>
+<div class="bar"><input id="search" type="search" placeholder="Search email or reason" aria-label="Search email or reason" autocomplete="off" spellcheck="false"><small id="range" aria-live="polite"></small></div>
+<div class="scroll" tabindex="0" aria-label="Audit table"><table><thead><tr><th>Record</th><th>Email</th><th>Decision</th><th>Reason</th><th>Source</th></tr></thead><tbody id="body"></tbody></table></div>
+<div class="bar"><small>Exports include addresses. Keep reports private.</small><div class="row"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+</section>
+<footer><span>RosterLint · v0.1.0</span><span>No messages sent. Review does not establish consent or deliverability.</span></footer>
+</main>
+<script>
+'use strict';
+// Keep the same decision rules in the browser, CLI and library.
+const MAX_BYTES = 5 * 1024 * 1024;
+function decode(bytes) {
+  if (bytes.byteLength > MAX_BYTES) throw Error('Each file must be 5 MiB or smaller.');
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { throw Error('Save the file as UTF-8 CSV.'); }
+}
+
+// Strict CSV. Reject damaged records rather than shift a suppression into another field.
+function parse(text) {
+  if (typeof text !== 'string' || text.includes('\0')) throw Error('Expected UTF-8 CSV text.');
+  text = text.replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [], cell = '', quoted = false, closed = false;
+  const fail = message => { throw Error('Record ' + (rows.length + 1) + ': ' + message); };
+  for (let i = 0; i <= text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === undefined) fail('Unclosed quote.');
+      if (c !== '"') cell += c;
+      else if (text[i + 1] === '"') { cell += '"'; i++; }
+      else { quoted = false; closed = true; }
+    } else if (c === ',' || c === '\n' || c === '\r' || c === undefined) {
+      row.push(cell);
+      if (row.length > 256) fail('Limit is 256 columns.');
+      cell = ''; closed = false;
+      if (c === ',') continue;
+      if (c === '\r' && text[i+1] === '\n') i++;
+      if (c === undefined && row.length === 1 && row[0] === '' &&
+          (i === 0 || /[\r\n]/.test(text[i-1]))) break;
+      if (rows.length && row.length !== rows[0].length) fail('Column count differs from header.');
+      if (rows.length >= 50001) fail('Limit is 50,000 data records.');
+      rows.push(row); row = [];
+    } else if (closed) fail('Unexpected text after a quoted field.');
+    else if (c === '"') {
+      if (cell) fail('Unexpected quote.');
+      quoted = true;
+    } else cell += c;
+  }
+  return rows;
+}
+
+function read(text, exclusions) {
+  const [head, ...rows] = parse(text);
+  const headers = head?.map(x => x.trim().toLowerCase()) ?? [];
+  if (new Set(headers).size !== headers.length || headers.includes(''))
+    throw Error('Use unique, nonempty column names.');
+  const e = headers.indexOf('email'), s = headers.indexOf('status');
+  if (e < 0 || (!exclusions && s < 0))
+    throw Error(exclusions ? 'An email header is required.' : 'Use email,status headers. Leave status values blank if unknown.');
+  if (!rows.length) throw Error('No data rows found.');
+  return rows.map((row, i) => ({
+    record: i + 2, email: row[e].trim(), key: row[e].trim().toLowerCase(),
+    status: exclusions ? 'excluded' : row[s].trim().toLowerCase().replace(/[ _-]+/g, '-')
+  }));
+}
+
+function valid(email) {
+  if (email.length > 254 || /[^\x21-\x7e]/.test(email)) return false;
+  const [local, domain, extra] = email.split('@');
+  if (!local || !domain || extra !== undefined || local.length > 64 ||
+      local.startsWith('.') || local.endsWith('.') || local.includes('..') ||
+      !/^[a-zA-Z0-9.!#$%&'*+/=?^_\x60{|}~-]+$/.test(local)) return false;
+  const labels = domain.split('.');
+  return labels.length > 1 && /^[a-z]{2,63}$/i.test(labels.at(-1)) &&
+    labels.every(s => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(s));
+}
+
+// Smaller priority wins. A later opt-out must override every earlier copy.
+const rules = [
+  ['Blocked', 'Excluded address', ['excluded']],
+  ['Blocked', 'Opt-out', ['opt-out','optout','unsubscribed','unsubscribe','do-not-contact','dnc']],
+  ['Blocked', 'Bounce', ['bounce','bounced','hard-bounce','soft-bounce']],
+  ['Held', 'Already contacted', ['sent','contacted','replied']],
+  ['Held', 'Unrecognized status', []],
+  ['Review', 'Check permission', ['', 'new']]
+];
+const priorities = new Map(rules.flatMap(([, , names], i) => names.map(n => [n, i])));
+
+function audit(contacts, exclusions = null) {
+  const records = read(contacts, false);
+  const evidence = new Map();
+  if (exclusions !== null) {
+    try {
+      for (const r of read(exclusions, true)) {
+        if (!valid(r.email)) throw Error('Invalid email in record ' + r.record + '.');
+        if (!evidence.has(r.key)) evidence.set(r.key, { priority: 0, source: 'Exclusions ' + r.record });
+      }
+    } catch (e) { throw Error('Exclusions: ' + e.message); }
+  }
+  for (const r of records) {
+    const priority = priorities.get(r.status) ?? 4;
+    if (priority < (evidence.get(r.key)?.priority ?? Infinity))
+      evidence.set(r.key, { priority, source: 'Contacts ' + r.record });
+  }
+  const counts = { Review: 0, Blocked: 0, Held: 0, Duplicate: 0, Invalid: 0 };
+  const rows = records.map(({ record, key, email }) => {
+    const { priority, source } = evidence.get(key);
+    let [decision, reason] = rules[priority];
+    if (!valid(email)) {
+      decision = 'Invalid'; reason = 'Check address';
+    } else if (decision === 'Review' && source !== 'Contacts ' + record) {
+      decision = 'Duplicate'; reason = 'Repeated address';
+    }
+    counts[decision]++;
+    return { record, email, decision, reason, source: decision === 'Invalid' ? 'Contacts ' + record : source };
+  });
+  return { counts, rows };
+}
+
+// Quote every field. Prefix formula-like input for common spreadsheet readers.
+function field(value) {
+  let s = String(value);
+  if (/^[\s\p{C}]*[=+@\-＝＋＠－]/u.test(s)) s = "'" + s;
+  return '"' + s.replaceAll('"', '""') + '"';
+}
+function report(rows) {
+  const columns = ['record', 'email', 'decision', 'reason', 'source'];
+  return [columns.join(','), ...rows.map(r => columns.map(k => field(r[k])).join(','))].join('\r\n') + '\r\n';
+}
+
+const sample = "email,status,company\nhello@alder.example,new,Alder\ninfo@luma.example,new,\"Luma, Ltd\"\nsales@pine.example,new,Pine\nHELLO@alder.example,,Alder\nhelp@luma.example,bounced,Luma\nnews@cove.example,new,Cove\nshop@elm.example,sent,Elm\ninfo@luma.example,opt-out,Luma\njo@no-domain,new,Jo\nteam@fern.example,,Fern\ndev@reed.example,pending,Reed\noffice@maple.example,replied,Maple\n", blocked = "email\nnews@cove.example\n";
+const el = id => document.getElementById(id);
+let data, active = 'All', page = 0, generation = 0;
+const size = 25;
+function reset() {
+  generation++;
+  data = null;
+  el('results').hidden = true;
+  el('body').replaceChildren();
+  el('counts').replaceChildren();
+  el('msg').textContent = el('search').value = '';
+  page = 0;
+  active = 'All';
+  el('run').disabled = false;
+}
+function render() {
+  const needle = el('search').value.trim().toLowerCase();
+  const subset = data.rows.filter(r => (active === 'All' || active === r.decision) &&
+    (r.email + ' ' + r.reason).toLowerCase().includes(needle));
+  const offset = page * size;
+  el('body').replaceChildren();
+  for (const r of subset.slice(offset, offset + size)) {
+    const tr = el('body').insertRow();
+    for (const value of [r.record, r.email || '(blank)', r.decision, r.reason, r.source]) {
+      const cell = tr.insertCell();
+      const span = document.createElement('span');
+      span.textContent = value;
+      if (cell.cellIndex === 2) span.className = 'tag ' + r.decision;
+      cell.append(span);
+    }
+  }
+  for (const b of el('counts').children) b.setAttribute('aria-pressed', b.value === active);
+  el('prev').disabled = !page;
+  el('next').disabled = offset + size >= subset.length;
+  el('range').textContent = subset.length ?
+    (offset+1) + '–' + Math.min(offset+size, subset.length) + ' of ' + subset.length : 'No matching rows';
+}
+function show(result, title, hasList) {
+  data = result;
+  el('heading').textContent = title;
+  el('note').textContent = (hasList ? 'Exclusions applied. ' : 'No exclusions file supplied. ') +
+    'Review means you still need to check permission.' +
+    (result.counts.Invalid ? ' Check invalid records for missed opt-outs.' : '');
+  for (const [label, n] of Object.entries({ All: data.rows.length, ...data.counts })) {
+    const b = document.createElement('button');
+    b.value = label;
+    b.textContent = label;
+    const count = document.createElement('strong');
+    count.textContent = n;
+    b.append(count);
+    b.onclick = () => { active = label; page = 0; render(); };
+    el('counts').append(b);
+  }
+  el('results').hidden = false;
+  render();
+}
+async function fileText(file) {
+  if (file.size > MAX_BYTES) throw Error('Each file must be 5 MiB or smaller.');
+  return decode(await file.arrayBuffer());
+}
+el('contacts').onchange = el('exclude').onchange = reset;
+el('clear').onclick = () => { el('contacts').value = el('exclude').value = ''; reset(); };
+el('demo').onclick = () => { el('clear').click(); show(audit(sample, blocked), 'Sample results', true); };
+el('run').onclick = async () => {
+  reset();
+  const id = generation, file = el('contacts').files[0], list = el('exclude').files[0];
+  if (!file) { el('msg').textContent = 'Choose a contacts CSV first.'; return; }
+  el('run').disabled = true;
+  try {
+    const a = await fileText(file), b = list ? await fileText(list) : null;
+    if (id === generation) show(audit(a, b), 'Your results', !!list);
+  } catch (e) { if (id === generation) el('msg').textContent = e.message; }
+  finally { if (id === generation) el('run').disabled = false; }
+};
+function download(name, csv) {
+  const a = document.createElement('a');
+  a.download = name;
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+el('template').onclick = () => download('contacts-template.csv', 'email,status\r\n');
+el('save').onclick = () => download('rosterlint-report.csv', report(data.rows));
+el('search').oninput = () => { page = 0; render(); };
+el('prev').onclick = () => { page--; render(); };
+el('next').onclick = () => { page++; render(); };
+
+</script>
+</html>

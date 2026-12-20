@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>RosterLint · Local CSV review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142f36;background:#f6f8f7;font:15px/1.5 system-ui,sans-serif}
+main,header{max-width:1060px;margin:auto;padding:0 24px}header,nav,.row,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{height:78px}header b{font-size:21px;letter-spacing:-1px}svg{vertical-align:middle;margin-right:8px}
+.tag{font-size:12px;color:#206950;background:#e1f3e9;border-radius:20px;padding:5px 11px;font-weight:600}
+h1{margin:26px 0 6px;font-size:clamp(30px,5vw,50px);line-height:1.12;letter-spacing:-.05em}
+h2{font-size:22px;margin:0;letter-spacing:-.6px}p{margin:0;color:#47636a}small,footer{font-size:13px;color:#52696e}
+.panel{background:white;border:1px solid #d3e1df;border-radius:17px;padding:22px;margin:24px 0}
+.files{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:20px}
+.files label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border:1px dashed #9cb6b4;border-radius:11px;padding:16px;font-weight:650;background:#fafcfb}
+.files small{font-weight:400}button,input,select{font:inherit;color:inherit;max-width:100%}
+input[type=file]{font-size:13px}button,select,input[type=search],::file-selector-button{border:1px solid #bfd2cf;background:white;border-radius:8px;padding:10px 15px}
+button,::file-selector-button{font-weight:600;cursor:pointer}::file-selector-button{padding:7px 10px;margin-right:9px;color:#214743}
+button:hover,::file-selector-button:hover{background:#eff8f5}.primary{background:#105a4e;color:white;border-color:#105a4e}.primary:hover{background:#083f35}
+button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1281be}
+#msg{color:#a82a24;margin-top:10px}#msg:empty{display:none}#counts{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin:16px 0}
+#counts button{font-weight:500;text-align:left;font-size:13px}#counts strong{display:block;font-size:25px;font-weight:650}
+#counts [aria-pressed=true]{background:#12383b;color:white;border-color:#12383b}
+.bar{margin:20px 0 12px}.scroll{overflow:auto;border-radius:12px;border:1px solid #d3e1df}
+table{width:100%;border-collapse:collapse;background:white;text-align:left;font-size:14px}
+th,td{padding:12px 15px;white-space:nowrap;border-bottom:1px solid #edf0ee}th{background:#eaf0ef;color:#405c61;font-size:12px}
+td:nth-child(2){white-space:normal;overflow-wrap:anywhere;min-width:195px;max-width:350px}
+.Blocked{background:#ffebe8;color:#9e3021}.Held,.Invalid{background:#fff0d2;color:#884800}.Duplicate{background:#eeedff;color:#5348a4}
+footer{padding:20px 0 35px;margin-top:32px;border-top:1px solid #d3e1df}code{color:#17544e}
+@media(max-width:680px){main,header{padding:0 15px}.panel{padding:13px}.files{grid-template-columns:1fr}#counts{grid-template-columns:repeat(3,1fr)}#counts button{padding:9px}.row,nav{gap:8px}button{padding:10px 12px;font-size:14px}.bar input{width:100%}h1{margin-top:16px}}
+</style>
+<header><b><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#124740"/><path d="M9 10H26M9 17H18M9 24H13" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="m19 23 3 3 7-9" stroke="#a4edd0" stroke-width="3" fill="none" stroke-linecap="round"/></svg>RosterLint</b><span class="tag">● &nbsp;Works offline</span></header>
+<main>
+<h1>Review your contact list</h1>
+<p>Catch opt-outs, bounces and duplicates before importing a CSV. Files stay in this tab.</p>
+<section class="panel">
+<div class="files">
+<label>Contacts CSV<small>Required columns &nbsp; <code>email,status</code></small><input type="file" id="contacts" accept=".csv,text/csv"></label>
+<label>Exclusions CSV · optional<small>Block every address in the <code>email</code> column</small><input type="file" id="exclude" accept=".csv,text/csv"></label>
+</div>
+<nav><div class="row"><button class="primary" id="run">Check files</button><button id="demo">Try sample data</button></div><div class="row"><button id="template">Get template</button><button id="clear">Clear</button></div></nav>
+<p id="msg" role="alert"></p>
+</section>
+<details><summary>How should I prepare my CSV?</summary>
+<p>Use UTF-8, commas and a header row. Up to 5 MiB and 50,000 records per file. Leave status blank or use new, opt-out, bounced, sent or replied. Unknown statuses are held. Extra columns are ignored. Use one email per row. Add a separate exclusions file for any other addresses to block.</p>
+<p>Matching ignores case and outer spaces. Aliases, spelling variants and different addresses at the same company stay separate. Source numbers count CSV records including the header. Review invalid rows manually, especially if they contain opt-outs.</p></details>
+<section id="results" hidden>
+<div class="bar"><h2 id="heading"></h2><button id="save">Export all rows ↓</button></div>
+<p id="note" aria-live="polite"></p>
+<div id="counts"></div>
+<div class="bar"><input id="search" type="search" placeholder="Search email or reason" aria-label="Search email or reason" autocomplete="off" spellcheck="false"><small id="range" aria-live="polite"></small></div>
+<div class="scroll" tabindex="0" aria-label="Audit table"><table><thead><tr><th>Record</th><th>Email</th><th>Decision</th><th>Reason</th><th>Source</th></tr></thead><tbody id="body"></tbody></table></div>
+<div class="bar"><small>Exports include addresses. Keep reports private.</small><div class="row"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+</section>
+<footer><span>RosterLint · v0.1.0</span><span>No messages sent. Review does not establish consent or deliverability.</span></footer>
+</main>
+<script>
+'use strict';
+// CORE
+// FIXTURES
+// UI
+</script>
+</html>
