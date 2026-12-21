@@ -1,14 +1,18 @@
 # RosterLint
 
-**Review a contact CSV offline before importing it into a CRM or mailing list.** Find opt-outs, bounces, repeated addresses and prior contact across an entire file. Each decision points back to a source record. Use one HTML file, a Node CLI or the JavaScript library. No account, network calls or runtime dependencies.
+**[Try the interactive demo](https://rosterlint.chalkyfly512.chatgpt.site/)** · [Download the offline tool](https://github.com/anujshukla2002-dotcom/shukla/raw/refs/heads/main/RosterLint.html) · [Give feedback](FEEDBACK.md)
+
+**Review a contact CSV offline before importing it into a CRM or mailing list.** Find opt-outs, bounces, repeated addresses and prior contact across an entire file. Each decision points back to a source record. Use one HTML file, a Node CLI or the JavaScript library. The audit runs locally without an account or runtime dependencies.
 
 Suppose a signup is in record 3 and an unsubscribe for the same email appears in record 9. Keeping the first row loses the opt-out. RosterLint checks the whole file before classifying any row. Both records are marked **Blocked** and point to **Contacts 9**.
 
+[Changes](CHANGELOG.md) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/anujshukla2002-dotcom/shukla/issues/new/choose)
+
 ## Try it in a browser
 
-1. [Download RosterLint.html](https://github.com/anujshukla2002-dotcom/shukla/raw/refs/heads/main/RosterLint.html) and open the saved file in a modern browser with JavaScript enabled. If GitHub shows the source, choose **Download raw file**.
-2. Select **Try sample data**. Choose **Blocked** and search for `luma`. You should see the two matching opt-out records and one bounced address.
-3. Choose **Clear**, select your own files locally and press **Check files**. Review the evidence before acting. **Export all rows** always includes every record regardless of filters.
+1. Open the [demo](https://rosterlint.chalkyfly512.chatgpt.site/) or open the downloaded HTML file in a modern browser with JavaScript enabled. The fictional sample loads automatically.
+2. Select **Show both records** to trace the opt-out. Choose **Show all records**, select **Blocked** and search for `luma`. Expect two opt-outs and one bounce.
+3. Choose **Check your CSV** to select files locally and press **Check files**. Review the evidence before acting. **Export all rows** includes every record regardless of filters. **Clear list** removes the results.
 
 The [sample contacts](examples/contacts.csv) and [exclusions](examples/exclusions.csv) use fictional addresses. Together they produce these counts.
 
@@ -20,7 +24,9 @@ The [sample contacts](examples/contacts.csv) and [exclusions](examples/exclusion
 
 Use UTF-8 comma-separated files with a header. The browser and CLI accept up to 5 MiB per file. The parser limits each file to 50,000 data records and 256 columns. Headers ignore case and surrounding space. Include one address per record. Quoted commas, double quotes escaped as two double quotes, and embedded newlines are supported.
 
-**Contacts** requires both `email` and `status`. Leave status values blank if unknown. Map your source statuses deliberately. Additional fields, including any separate unsubscribe columns, are ignored. Copy all other restricted addresses to the exclusions file first.
+**Contacts** requires both `email` and `status`. Leave status values blank if unknown. Map your source statuses deliberately. Map separate restrictions before importing. Common opt-out, bounce and consent headers stop processing to avoid losing a restriction. Other extra fields are ignored. Check custom fields manually.
+
+For example, given a separate `Unsubscribed` column, copy every unsubscribed address to the exclusions file or set its status to `opt-out` in a working copy. Verify the mapping against the original, then remove the mapped extra column from that copy. Never discard an unresolved restriction.
 
 ```csv
 email,status
@@ -38,8 +44,10 @@ Email matching trims outer spaces and folds case across the whole address. No al
 | Decision | Evidence |
 | --- | --- |
 | Blocked | Exclusions file or `excluded` status |
-| Blocked | `opt-out`, `optout`, `unsubscribed`, `unsubscribe`, `do-not-contact`, `dnc` |
-| Blocked | `bounce`, `bounced`, `hard-bounce`, `soft-bounce` |
+| Blocked | `opt-out`, `opted-out`, `optout`, `unsubscribed`, `unsubscribe`, `unsub`, `do-not-contact`, `do-not-email`, `do-not-send`, `dnc` |
+| Blocked | `spam-complaint`, `complained` |
+| Blocked | `bounce`, `bounced`, `hard-bounce`, `soft-bounce`, `hard-bounced`, `soft-bounced`, `email-bounced` |
+| Held | `delivery-delayed`, `temporary-failure`, `mailbox-full`, `inbox-full`, `deferred` |
 | Held | `sent`, `contacted`, `replied` |
 | Held | Any other unrecognized status |
 | Review | First remaining record with blank or `new` status |
@@ -78,4 +86,8 @@ Pass decoded CSV strings. Omit the second argument if no exclusion list exists. 
 
 Run `node scripts/build.mjs` and then `node --test`. The generated HTML bundles the same audit module and synthetic fixtures as the CLI. See the [contribution guide](CONTRIBUTING.md) for test cases and release checks. If your export format needs a new mapping, [open an issue](https://github.com/anujshukla2002-dotcom/shukla/issues/new/choose) with a fictional example and the expected decision. Never paste real contacts.
 
-This first version was developed with AI assistance. [MIT license](LICENSE).
+## Help test a real workflow
+
+Run the fictional example before trying a working copy of your export locally. Did a column require a manual mapping? Was it clear which record determined the outcome? Report the app version, browser, what you expected and what happened using only fictional rows. Feedback about confusing outcomes is especially welcome.
+
+Developed with AI assistance. [MIT license](LICENSE).

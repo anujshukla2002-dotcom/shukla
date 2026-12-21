@@ -1,64 +1,184 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>RosterLint · Local CSV review</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>RosterLint · Contact list review</title>
+<meta name="description" content="Find duplicate contacts, opt-outs and bounces in a CSV. Explore the sample or check your own file in your browser.">
 <style>
-*{box-sizing:border-box}body{margin:0;color:#142f36;background:#f6f8f7;font:15px/1.5 system-ui,sans-serif}
-main,header{max-width:1060px;margin:auto;padding:0 24px}header,nav,.row,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header{height:78px}header b{font-size:21px;letter-spacing:-1px}svg{vertical-align:middle;margin-right:8px}
-.tag{font-size:12px;color:#206950;background:#e1f3e9;border-radius:20px;padding:5px 11px;font-weight:600}
-h1{margin:26px 0 6px;font-size:clamp(30px,5vw,50px);line-height:1.12;letter-spacing:-.05em}
-h2{font-size:22px;margin:0;letter-spacing:-.6px}p{margin:0;color:#47636a}small,footer{font-size:13px;color:#52696e}
-.panel{background:white;border:1px solid #d3e1df;border-radius:17px;padding:22px;margin:24px 0}
-.files{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:20px}
-.files label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border:1px dashed #9cb6b4;border-radius:11px;padding:16px;font-weight:650;background:#fafcfb}
-.files small{font-weight:400}button,input,select{font:inherit;color:inherit;max-width:100%}
-input[type=file]{font-size:13px}button,select,input[type=search],::file-selector-button{border:1px solid #bfd2cf;background:white;border-radius:8px;padding:10px 15px}
-button,::file-selector-button{font-weight:600;cursor:pointer}::file-selector-button{padding:7px 10px;margin-right:9px;color:#214743}
-button:hover,::file-selector-button:hover{background:#eff8f5}.primary{background:#105a4e;color:white;border-color:#105a4e}.primary:hover{background:#083f35}
-button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1281be}
-#msg{color:#a82a24;margin-top:10px}#msg:empty{display:none}#counts{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin:16px 0}
-#counts button{font-weight:500;text-align:left;font-size:13px}#counts strong{display:block;font-size:25px;font-weight:650}
-#counts [aria-pressed=true]{background:#12383b;color:white;border-color:#12383b}
-.bar{margin:20px 0 12px}.scroll{overflow:auto;border-radius:12px;border:1px solid #d3e1df}
-table{width:100%;border-collapse:collapse;background:white;text-align:left;font-size:14px}
-th,td{padding:12px 15px;white-space:nowrap;border-bottom:1px solid #edf0ee}th{background:#eaf0ef;color:#405c61;font-size:12px}
-td:nth-child(2){white-space:normal;overflow-wrap:anywhere;min-width:195px;max-width:350px}
-.Blocked{background:#ffebe8;color:#9e3021}.Held,.Invalid{background:#fff0d2;color:#884800}.Duplicate{background:#eeedff;color:#5348a4}
-footer{padding:20px 0 35px;margin-top:32px;border-top:1px solid #d3e1df}code{color:#17544e}
-@media(max-width:680px){main,header{padding:0 15px}.panel{padding:13px}.files{grid-template-columns:1fr}#counts{grid-template-columns:repeat(3,1fr)}#counts button{padding:9px}.row,nav{gap:8px}button{padding:10px 12px;font-size:14px}.bar input{width:100%}h1{margin-top:16px}}
+:root{--ink:#172e32;--muted:#52696c;--line:#d9e3e2;--accent:#006a58;--paper:#fff;--tint:#e7f6ef;font:100%/1.5 system-ui,sans-serif;color:var(--ink);background:#f5f8f8}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit;min-width:0}
+button,a,.brand,.row,.bar,.tag,.badge,.search{display:inline-flex;align-items:center;gap:.55rem}
+button,a{font-size:.9rem;font-weight:600;cursor:pointer;color:var(--ink);text-decoration:none;line-height:1.35}
+button,.btn{justify-content:center;padding:.67rem 1rem;border:1px solid #ccd9d7;border-radius:.65rem;background:white;min-height:44px}
+button:hover,.btn:hover{background:#f2f8f6;border-color:#89a7a0}
+button:disabled{opacity:.45;cursor:default}
+a:hover{text-decoration:underline}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #438dd6;outline-offset:3px}
+.primary{color:white;background:var(--accent);border-color:var(--accent);box-shadow:0 2px 3px #0034260e}
+.primary:hover{background:#045444}
+.flat{border:0;background:transparent;padding:.5rem;color:var(--accent)}
+.wrap{width:min(1140px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,.row{display:flex;flex-wrap:wrap}
+.bar{justify-content:space-between}
+header .bar{min-height:74px;gap:.6rem;padding:10px 0}
+.brand{font-size:1.33rem;font-weight:760;letter-spacing:-.045em}
+svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.brand svg{width:36px;height:36px}
+nav{gap:1.4rem!important}
+nav button{color:#314950!important}
+.intro{margin:2rem 0 1.45rem;gap:1rem}
+h1{font-size:clamp(1.75rem,3.5vw,2.45rem);letter-spacing:-.047em;line-height:1.2}
+h2{font-size:1.5rem;letter-spacing:-.035em;line-height:1.3}
+.intro p,p,footer,small{color:var(--muted)}
+.intro p{margin-top:.45rem}
+.badge{color:#46577d;background:#e9effd;border-radius:2rem;font-size:.81rem;padding:.28rem .7rem;font-weight:650}
+.badge.local{color:var(--accent);background:#daf3e8}
+#counts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:1.2rem}
+#counts button{display:grid;grid-template-columns:1fr auto;justify-items:start;gap:4px;min-width:0;padding:1rem 1.1rem;color:var(--muted);font-weight:550;border-color:var(--line);border-radius:.85rem;box-shadow:0 2px 3px #12332c04}
+#counts strong{display:block;grid-row:2;grid-column:1/-1;font-size:1.9rem;color:var(--ink);font-weight:650;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#counts button[aria-pressed=true]{background:#113e3c;border-color:#113e3c;color:white}
+#counts button[aria-pressed=true] strong{color:white}
+#counts button:after{content:'';width:.6rem;height:.6rem;border-radius:100%;background:var(--dot,#b3e4d0);grid-column:2;grid-row:1}
+[value=Review],.Review{--dot:#109673;--pill:#e1f6ec;--text:#075e48}
+[value=Blocked],.Blocked{--dot:#db5746;--pill:#fceae7;--text:#a13127}
+[value=Held],.Held{--dot:#df971b;--pill:#fcf1d9;--text:#83500b}
+[value=Duplicate],.Duplicate{--dot:#8164d8;--pill:#efeafd;--text:#5f40a9}
+[value=Invalid],.Invalid{--dot:#8292a6;--pill:#edf0f4;--text:#475769}
+.hint{background:#e2f4ef;color:#12564a;border-radius:.8rem;padding:.9rem 1.1rem;display:flex;align-items:center;gap:.9rem;margin:0 0 1.3rem}
+.hint svg{height:23px;width:23px}
+.hint p{flex:1;color:inherit;font-size:.94rem}
+.hint button{background:transparent;color:#005846;border-color:#a1cbc0;min-height:38px;font-size:.87rem}
+.panel,dialog{background:white;border:1px solid var(--line);border-radius:1rem;overflow:hidden;box-shadow:0 2px 5px #103c3605}
+.toolbar{padding:1rem 1.2rem;gap:.8rem}
+.search{position:relative;flex:0 1 360px}
+.search svg{position:absolute;left:13px;color:var(--muted)}
+.search input,select,textarea,input[type=file]{width:100%;border:1px solid #c9d7d6;border-radius:.6rem;background:white;padding:.65rem;min-height:44px}
+.search input{padding-left:2.5rem;font-size:.9375rem}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:.92rem}
+th,td{border-top:1px solid #e5ebeb;padding:.83rem 1.25rem}
+th{font-weight:600;color:var(--muted);font-size:.855rem;background:#f7fafa}
+td:first-child{width:9%;color:#617476;font-variant-numeric:tabular-nums}
+td:nth-child(2){width:32%;font-weight:550;overflow-wrap:anywhere}
+td:nth-child(5){color:#52676a;font-size:.87rem}
+tbody tr:hover{background:#f9fcfb}
+.tag{background:var(--pill);color:var(--text);padding:.21rem .65rem;font-weight:620;font-size:.84rem;border-radius:2rem;gap:.42rem}
+.tag:before{content:'';height:7px;width:7px;background:var(--dot);border-radius:50%}
+.pages{padding:.9rem 1.2rem;border-top:1px solid var(--line)}
+.pages button{font-size:.875rem}
+#note,#empty{font-size:.9rem;margin:1rem 0}
+#empty{padding:.5rem;text-align:center}
+footer{margin:2rem 0;padding:1.25rem 0;border-top:1px solid var(--line);font-size:.87rem}
+footer button,footer a{font-size:.875rem}
+details{margin:1rem 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin:.5rem 0}
+dialog{width:min(94%,540px);color:var(--ink);padding:1.55rem;overflow:auto;max-height:92dvh;box-shadow:0 18px 80px #062c2c26}
+dialog::backdrop{background:#09282566}
+dialog .bar{gap:.7rem}
+dialog p{font-size:.94rem;margin:.55rem 0 1.05rem}
+dialog label{display:block;font-size:.93rem;font-weight:620;margin:1rem 0}
+dialog label small{display:block;font-size:.88rem;font-weight:400;margin:.3rem 0 .5rem}
+select{margin-top:.4rem;font-size:1rem;font-weight:400;appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23172e32' stroke-width='2'/%3E%3C/svg%3E") no-repeat right .75rem center;padding-right:2.2rem}
+input[type=file]{font-size:.875rem;font-weight:450}
+::file-selector-button{font:inherit;font-weight:600;color:#0a6050;border:0;background:#e8f5f0;padding:.5rem .7rem;border-radius:.4rem;cursor:pointer;margin-right:.65rem}
+textarea{resize:vertical;font-weight:400;font-size:.9rem;margin:.4rem 0 0}
+#msg{color:#a42d24}
+#msg:empty,[hidden]{display:none!important}
+#heading:focus{outline:none}
+#heading{scroll-margin-top:1.3rem}
+@media(max-width:960px){
+ #counts{gap:8px}#counts button{padding:.85rem .7rem}th,td{padding:.8rem .65rem}
+ .hint{flex-wrap:wrap}.toolbar .search{flex:1 1 230px}
+}
+@media(max-width:760px){
+ .wrap{width:92%}header .bar{min-height:62px}nav{gap:.5rem!important}
+ .brand{font-size:1.18rem}.brand svg{width:30px;height:30px}
+ .intro{margin:1.5rem 0 1.15rem}
+ #counts{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #counts strong{font-size:1.55rem}.hint{gap:.6rem;padding:.9rem}.hint p{flex:1 1 80%}
+ .hint button{margin-left:2rem}
+ .toolbar{padding:.85rem}.toolbar .search{flex:1 1 100%}
+ .search input{font-size:1rem}
+ table,tbody,tr{display:block;background:transparent}
+ thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;border-top:1px solid var(--line);padding:14px}
+ tbody td,td:nth-child(2),td:first-child{display:block;width:auto;padding:0;white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:none;border:0}
+ td:first-child{font-size:.85rem;align-self:center}td:first-child:before{content:"Record "}
+ td:nth-child(2){grid-row:2;grid-column:1/-1;font-size:1rem}
+ td:nth-child(3){grid-row:1;grid-column:2;text-align:right}
+ td:nth-child(4),td:nth-child(5){grid-column:1/-1;font-size:.875rem}
+ td:nth-child(5):before{content:"Source · "}
+ .pages{padding:.9rem}.pages .row{width:100%}
+ dialog{padding:1.1rem}
+}
+@media(max-width:480px){
+ .gitText{display:none}#counts button{font-size:.875rem;display:flex;align-items:start;flex-direction:column;padding:.65rem .55rem;position:relative}
+ #counts button:after{position:absolute;right:10px;bottom:18px}
+ .toolbar .row{width:100%;justify-content:space-between}
+ .intro .primary{flex:1}.hint svg{display:none}.hint button{margin:0}footer .row{gap:.6rem}
+}
 </style>
-<header><b><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#124740"/><path d="M9 10H26M9 17H18M9 24H13" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="m19 23 3 3 7-9" stroke="#a4edd0" stroke-width="3" fill="none" stroke-linecap="round"/></svg>RosterLint</b><span class="tag">● &nbsp;Works offline</span></header>
-<main>
-<h1>Review your contact list</h1>
-<p>Catch opt-outs, bounces and duplicates before importing a CSV. Files stay in this tab.</p>
-<section class="panel">
-<div class="files">
-<label>Contacts CSV<small>Required columns &nbsp; <code>email,status</code></small><input type="file" id="contacts" accept=".csv,text/csv"></label>
-<label>Exclusions CSV · optional<small>Block every address in the <code>email</code> column</small><input type="file" id="exclude" accept=".csv,text/csv"></label>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true" stroke="none" style="stroke:none"><rect width="36" height="36" rx="11" fill="#11433e"/><path d="M9 10H26M9 17H18M9 24H13" stroke="#fff" stroke-width="3"/><path d="m19 23 3 3 7-9" stroke="#90f0c5" stroke-width="3"/></svg>RosterLint</div>
+<nav class="row"><button class="flat" id="feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14q2 0 2 2v10q0 2-2 2H9l-5 4V6q0-2 2-2Z"/><path d="M9 9h7M9 13h4"/></svg>Feedback</button>
+<a aria-label="GitHub repository" href="https://github.com/anujshukla2002-dotcom/shukla" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg><span class="gitText">GitHub</span></a></nav>
+</div></header>
+<main class="wrap">
+<div class="bar intro">
+<div><div class="row"><h1 id="heading" tabindex="-1">Contact review</h1><span class="badge" id="mode">Sample data</span></div>
+<p>Find opt-outs, bounces and duplicates before importing a list.</p></div>
+<div class="row"><button id="demo">Try sample data</button><button id="open" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>Check your CSV</button></div>
 </div>
-<nav><div class="row"><button class="primary" id="run">Check files</button><button id="demo">Try sample data</button></div><div class="row"><button id="template">Get template</button><button id="clear">Clear</button></div></nav>
-<p id="msg" role="alert"></p>
-</section>
-<details><summary>How should I prepare my CSV?</summary>
-<p>Use UTF-8, commas and a header row. Up to 5 MiB and 50,000 records per file. Leave status blank or use new, opt-out, bounced, sent or replied. Unknown statuses are held. Extra columns are ignored. Use one email per row. Add a separate exclusions file for any other addresses to block.</p>
-<p>Matching ignores case and outer spaces. Aliases, spelling variants and different addresses at the same company stay separate. Source numbers count CSV records including the header. Review invalid rows manually, especially if they contain opt-outs.</p></details>
 <section id="results" hidden>
-<div class="bar"><h2 id="heading"></h2><button id="save">Export all rows ↓</button></div>
-<p id="note" aria-live="polite"></p>
-<div id="counts"></div>
-<div class="bar"><input id="search" type="search" placeholder="Search email or reason" aria-label="Search email or reason" autocomplete="off" spellcheck="false"><small id="range" aria-live="polite"></small></div>
-<div class="scroll" tabindex="0" aria-label="Audit table"><table><thead><tr><th>Record</th><th>Email</th><th>Decision</th><th>Reason</th><th>Source</th></tr></thead><tbody id="body"></tbody></table></div>
-<div class="bar"><small>Exports include addresses. Keep reports private.</small><div class="row"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+<div id="counts" aria-label="Filter by decision"></div>
+<div class="hint" id="walk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></svg><p><b>Why is record 3 blocked?</b> The same address opted out in record 9. Both entries are blocked.</p><button id="inspect">Show both records</button></div>
+<section class="panel" aria-label="Audit results">
+<div class="bar toolbar"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg><input type="search" id="search" placeholder="Search email or reason" aria-label="Search email or reason" autocomplete="off" spellcheck="false"></label>
+<div class="row"><button class="flat" id="clear">Clear list</button><button id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export all rows</button></div></div>
+<table role="table" aria-label="Contact decisions"><thead><tr><th scope="col">Record</th><th scope="col">Email address</th><th scope="col">Decision</th><th scope="col">Reason</th><th scope="col">Source</th></tr></thead><tbody id="body"></tbody></table>
+<p id="empty" hidden>No matching records. Clear the search or change the filter.</p>
+<div class="bar pages"><small id="range" aria-live="polite"></small><div class="row" id="pager"><button id="prev">Previous</button><button id="next">Next</button></div></div>
 </section>
-<footer><span>RosterLint · v0.1.0</span><span>No messages sent. Review does not establish consent or deliverability.</span></footer>
+<p id="note" aria-live="polite"></p>
+</section>
+<details><summary>How does RosterLint check my list?</summary>
+<p>Each record is a row, counting the header as record 1. The source shows where the deciding information came from. Matching ignores case and surrounding spaces. Different addresses and aliases stay separate.</p>
+<p>Exclusions and opt-outs apply across the file. Past contact, temporary delivery issues and unknown statuses put an address on hold. Review means permission still needs checking. RosterLint cannot verify consent or deliverability.</p>
+<p>Files are processed in this tab. No contacts are sent to a server. Reports include email addresses, even when a filter is active. Keep them private.</p>
+</details>
+<footer class="bar"><span class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 4v6q0 6-8 10-8-4-8-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>Local processing · No emails sent</span><div class="row"><a href="https://github.com/anujshukla2002-dotcom/shukla/blob/main/README.md" target="_blank" rel="noopener noreferrer">Documentation</a><span>v0.1.1</span></div></footer>
 </main>
+<dialog id="importer" aria-labelledby="fileTitle">
+<div class="bar"><h2 id="fileTitle">Check your CSV</h2><button class="flat" id="cancel">Close</button></div>
+<p>Files stay in your browser. Choose UTF-8 CSV files up to 5 MiB and 50,000 rows each.</p>
+<label>Contacts CSV<small>Include <code>email,status</code> headers. Use new, sent, replied, bounced or opt-out. Leave unknown values blank for manual review.</small><input type="file" id="contacts" accept=".csv,text/csv"></label>
+<label>Exclusions CSV · optional<small>Every address in the <code>email</code> column will be blocked.</small><input type="file" id="exclude" accept=".csv,text/csv"></label>
+<p>Map separate consent and unsubscribe fields first. Extra columns may be ignored.</p>
+<p id="msg" role="alert"></p>
+<div class="bar"><button id="template">Get template</button><button class="primary" id="run">Check files</button></div>
+</dialog>
+<dialog id="feedbackBox" aria-labelledby="feedbackTitle">
+<div class="bar"><h2 id="feedbackTitle">Share feedback</h2><button class="flat" id="dismiss">Close</button></div>
+<p>Help improve the checker. Your files, addresses and search terms stay out of the draft.</p>
+<label>What did you try?<select id="workflow"><option>Sample data</option><option>CSV import</option><option>Exclusion list</option><option>Source records</option><option>Report export</option><option>Command line</option></select></label>
+<label>What happened?<select id="outcome"><option>Needs clearer instructions</option><option>Unexpected decision</option><option>Column mapping issue</option><option>Layout or accessibility issue</option><option>Worked as expected</option><option>Feature suggestion</option></select></label>
+<label>Draft preview<textarea id="draft" rows="5" readonly></textarea></label>
+<p>GitHub requires sign-in to post. Review your draft there and use fictional examples only. You can also save it as a text file.</p>
+<div class="bar"><button id="saveFeedback">Save draft</button><a id="openIssue" class="btn primary" target="_blank" rel="noopener noreferrer" href="https://github.com/anujshukla2002-dotcom/shukla/issues/new">Open GitHub draft</a></div>
+</dialog>
 <script>
 'use strict';
 // CORE
 // FIXTURES
 // UI
 </script>
+</body>
 </html>

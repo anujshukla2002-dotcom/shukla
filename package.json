@@ -1,6 +1,6 @@
 {
   "name": "rosterlint",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Offline CSV contact review with suppression evidence and PII-free aggregate counts",
   "private": true,
   "type": "module",

@@ -104,3 +104,41 @@ test('report creation is explicit and existing files are never overwritten', () 
     assert.equal(read(target),report(audit(read(sample)).rows));
   } finally { rmSync(dir, {recursive:true, force:true}); }
 });
+test('opt-out and complaint aliases override every earlier record', () => {
+  for (const value of ['opted out', 'OPTED_OUT', 'do not email','do-not-send','unsub','spam complaint']) {
+    const {rows} = check('a@b.co,new\na@b.co,' + value);
+    assert.ok(rows.every(r => r.decision === 'Blocked' && r.source === 'Contacts 3'), value);
+  }
+});
+test('stop on separate suppression columns rather than silently ignoring them', () => {
+  for (const name of ['Opted Out','Unsubscribed','Do Not Contact','emailOptOut','bounce_status','DNC','consent','suppressed','do_not_email','HasOptedOutOfEmail']) {
+    assert.throws(() => audit('email,status,'+name+'\na@b.co,new,1'), /Map the separate/, name);
+  }
+  assert.equal(audit('email,status,company\na@b.co,new,Alder').counts.Review,1);
+  assert.equal(check('a@b.co,new','email,opt_out\na@b.co,no').counts.Blocked,1);
+});
+test('temporary delivery failures and hard bounces have distinct reasons', () => {
+  for (const value of ['delivery delayed','temporary failure','mailbox full','deferred']) {
+    const {rows} = check('a@b.co,sent\na@b.co,'+value);
+    assert.ok(rows.every(r => r.decision === 'Held' && r.reason === 'Delivery issue' && r.source === 'Contacts 3'));
+  }
+  assert.equal(check('a@b.co,hard bounced').rows[0].reason, 'Bounce');
+  assert.equal(check('a@b.co,soft bounce').rows[0].decision, 'Blocked');
+});
+test('status spelling variants do not outrank explicit exclusion', () => {
+  const {rows} = check('a@b.co,mailbox full\na@b.co,spam complaint','email\na@b.co');
+  assert.ok(rows.every(r => r.reason === 'Excluded address'));
+});
+test('leading non-ASCII whitespace cannot hide spreadsheet formulas', () => {
+  for (const marker of ['=', '+', '-', '@', '＝', '＋', '－', '＠']) {
+    const {rows} = check('\u200b'+marker+'sum(1),new');
+    assert.ok(parse(report(rows))[1][1].startsWith("'"));
+  }
+});
+test('recognize restriction dates, prefixes and mail flags without rejecting unrelated dates', () => {
+  for (const h of ['Opt Out Date','Unsubscribe Date','Do Not Mail','Email Unsubscribed','Is Unsubscribed',
+    'emailOptOutTimestamp','Has Marketing Consent','is_email_unsubscribed_at','unsubscribe flag']) {
+    assert.throws(() => audit('email,status,'+h+'\na@example.org,new,yes'), /Map the separate/, h);
+  }
+  assert.equal(audit('email,status,Signup Date,Company,Email Type\na@example.org,new,2026-01-01,Alder,office').counts.Review,1);
+});
